@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "AutomationHistoryRecord": {
+      "title": "AutomationHistoryRecord",
+      "description": "Sanitized record of an intelligent task or cloud browser automation run executed by Sophia AI. Never stores passwords, auth tokens, or sensitive form field values.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this automation record."
+        },
+        "taskId": {
+          "type": "string",
+          "description": "Client/backend correlation ID matching ^[a-zA-Z0-9_-]+$."
+        },
+        "command": {
+          "type": "string",
+          "description": "Original user command in Hindi, English, or Hinglish."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "BROWSER_RESEARCH",
+            "YOUTUBE_AUTOMATION",
+            "WEBSITE_CONTROL",
+            "FORM_INTERACTION",
+            "ANDROID_ACTION",
+            "AI_CONVERSATION",
+            "UNSUPPORTED"
+          ],
+          "description": "Automation category for filtering and analytics."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "QUEUED",
+            "PLANNING",
+            "AWAITING_APPROVAL",
+            "RUNNING",
+            "PAUSED",
+            "NEEDS_USER",
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED"
+          ],
+          "description": "Current lifecycle status of the task."
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Verified execution percentage between 0 and 100."
+        },
+        "stepsCompleted": {
+          "type": "integer",
+          "description": "Count of completed steps."
+        },
+        "totalSteps": {
+          "type": "integer",
+          "description": "Total planned steps."
+        },
+        "startTimeMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when execution began."
+        },
+        "completionTimeMs": {
+          "type": "integer",
+          "description": "Optional epoch milliseconds when task reached terminal state."
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "Optional visited or target HTTPS URL."
+        },
+        "finalResultSummary": {
+          "type": "string",
+          "description": "Optional natural language result summary."
+        },
+        "errorSummary": {
+          "type": "string",
+          "description": "Optional failure or cancellation explanation."
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Bounded list of up to 15 source URLs consulted during research."
+        },
+        "stepTitles": {
+          "type": "array",
+          "description": "Bounded list of up to 20 ordered step titles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "taskId",
+        "command",
+        "category",
+        "status",
+        "progressPercent",
+        "stepsCompleted",
+        "totalSteps",
+        "startTimeMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResearchNoteRecord": {
+      "title": "ResearchNoteRecord",
+      "description": "Saved web/YouTube research summary and comparison sources produced by Sophia AI without sensitive secrets.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this research note."
+        },
+        "query": {
+          "type": "string",
+          "description": "Research topic or video query."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["hi", "en", "hi-en"],
+          "description": "Summary language code."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Synthesized multi-source summary in Hindi, English, or Hinglish."
+        },
+        "comparisonSummary": {
+          "type": "string",
+          "description": "Optional cross-source comparison highlights."
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Bounded list of up to 15 public HTTPS source URLs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "query",
+        "languageCode",
+        "summary",
+        "sourceUrls",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/automation_tasks/{taskDocId}": {
+      "schema": {
+        "$ref": "#/entities/AutomationHistoryRecord"
+      },
+      "description": "Per-user automation task execution history synchronized via Google Sign-In."
+    },
+    "/users/{userId}/research_notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/ResearchNoteRecord"
+      },
+      "description": "Per-user saved web research and YouTube video summaries with source links."
+    }
+  }
+}

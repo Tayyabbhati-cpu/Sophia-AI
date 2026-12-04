@@ -1,0 +1,6 @@
+{
+  "name": "Sophia AI",
+  "description": "Voice-first personal AI agent foundation for Android 16 with Hindi, English, and Hinglish commands, local task engine, and safe Android intents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

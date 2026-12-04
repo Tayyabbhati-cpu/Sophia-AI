@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAllowedCategory(category) {
+      return category in [
+        'BROWSER_RESEARCH',
+        'YOUTUBE_AUTOMATION',
+        'WEBSITE_CONTROL',
+        'FORM_INTERACTION',
+        'ANDROID_ACTION',
+        'AI_CONVERSATION',
+        'UNSUPPORTED'
+      ];
+    }
+
+    function isAllowedTaskStatus(status) {
+      return status in [
+        'QUEUED',
+        'PLANNING',
+        'AWAITING_APPROVAL',
+        'RUNNING',
+        'PAUSED',
+        'NEEDS_USER',
+        'COMPLETED',
+        'FAILED',
+        'CANCELLED'
+      ];
+    }
+
+    function isTerminalTaskStatus(status) {
+      return status in ['COMPLETED', 'FAILED', 'CANCELLED'];
+    }
+
+    function isValidAutomationTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.taskId) &&
+             data.command is string && data.command.size() >= 1 && data.command.size() <= 500 &&
+             data.category is string && isAllowedCategory(data.category) &&
+             data.status is string && isAllowedTaskStatus(data.status) &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.stepsCompleted is int && data.stepsCompleted >= 0 && data.stepsCompleted <= 50 &&
+             data.totalSteps is int && data.totalSteps >= 0 && data.totalSteps <= 50 &&
+             data.startTimeMs is int && data.startTimeMs >= 0 &&
+             (!('completionTimeMs' in data) || (data.completionTimeMs is int && data.completionTimeMs >= 0)) &&
+             (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 2048)) &&
+             (!('finalResultSummary' in data) || (data.finalResultSummary is string && data.finalResultSummary.size() <= 4000)) &&
+             (!('errorSummary' in data) || (data.errorSummary is string && data.errorSummary.size() <= 1000)) &&
+             (!('sourceUrls' in data) || (data.sourceUrls is list && data.sourceUrls.size() <= 15 && (data.sourceUrls.size() == 0 || (data.sourceUrls[0] is string && data.sourceUrls[0].size() <= 2048)))) &&
+             (!('stepTitles' in data) || (data.stepTitles is list && data.stepTitles.size() <= 20 && (data.stepTitles.size() == 0 || (data.stepTitles[0] is string && data.stepTitles[0].size() <= 300))));
+    }
+
+    function isValidResearchNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.query is string && data.query.size() >= 1 && data.query.size() <= 400 &&
+             data.languageCode in ['hi', 'en', 'hi-en'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 6000 &&
+             (!('comparisonSummary' in data) || (data.comparisonSummary is string && data.comparisonSummary.size() <= 4000)) &&
+             data.sourceUrls is list && data.sourceUrls.size() <= 15 &&
+             (data.sourceUrls.size() == 0 || (data.sourceUrls[0] is string && data.sourceUrls[0].size() <= 2048));
+    }
+
+    match /users/{userId}/automation_tasks/{taskDocId} {
+      allow get: if isOwner(userId) && isValidId(taskDocId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(taskDocId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'taskId', 'command', 'category', 'status',
+                         'progressPercent', 'stepsCompleted', 'totalSteps',
+                         'startTimeMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'taskId', 'command', 'category', 'status',
+                         'progressPercent', 'stepsCompleted', 'totalSteps',
+                         'startTimeMs', 'completionTimeMs', 'targetUrl',
+                         'finalResultSummary', 'errorSummary', 'sourceUrls',
+                         'stepTitles', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidAutomationTask(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(taskDocId) &&
+                       isValidAutomationTask(incoming(), userId) &&
+                       !isTerminalTaskStatus(existing().status) &&
+                       incoming().userId == existing().userId &&
+                       incoming().taskId == existing().taskId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().startTimeMs == existing().startTimeMs &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'progressPercent', 'stepsCompleted', 'totalSteps',
+                         'completionTimeMs', 'targetUrl', 'finalResultSummary',
+                         'errorSummary', 'sourceUrls', 'stepTitles', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(taskDocId);
+    }
+
+    match /users/{userId}/research_notes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'query', 'languageCode', 'summary',
+                         'sourceUrls', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'query', 'languageCode', 'summary',
+                         'comparisonSummary', 'sourceUrls', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidResearchNote(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidResearchNote(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'summary', 'comparisonSummary', 'sourceUrls', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "sophia-cloud-browser-backend",
+  "version": "1.0.0",
+  "description": "Sophia AI Phase 3 Playwright Cloud Browser Automation & Smart Execution Backend",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/backend.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "jose": "^5.9.6",
+    "playwright": "^1.51.0"
+  }
+}

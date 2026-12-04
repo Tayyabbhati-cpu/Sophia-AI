@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Sophia AI</string>
+    <string name="phase_badge">Hybrid AI • Dual Operator + Built-in Browser</string>
+    <string name="cd_sophia_orb">Sophia 3D animated assistant avatar</string>
+    <string name="cd_mic_start">Start voice command</string>
+    <string name="cd_mic_stop">Stop voice listening</string>
+    <string name="cd_stop_all">Emergency stop all active operations</string>
+    <string name="cd_send_command">Send text command</string>
+    <string name="cd_replay_voice">Speak this response aloud</string>
+    <string name="cd_stop_voice">Stop speaking</string>
+    <string name="cd_pause_task">Pause task</string>
+    <string name="cd_resume_task">Resume task</string>
+    <string name="cd_cancel_task">Cancel task</string>
+    <string name="cd_approve_task">Approve action</string>
+    <string name="cd_delete_task">Delete task record</string>
+    <string name="cd_dismiss_workflow">Dismiss working experience panel</string>
+    <string name="cd_test_gemini">Test Gemini AI connection</string>
+    <string name="cd_browser_back">Navigate browser backward</string>
+    <string name="cd_browser_forward">Navigate browser forward</string>
+    <string name="cd_browser_refresh">Refresh current webpage</string>
+    <string name="cd_cloud_screenshot">Cloud browser verification screenshot</string>
+    <string name="accessibility_service_label">Sophia AI Phone Operator Helper</string>
+    <string name="accessibility_service_description">Optional helper disabled by default. When explicitly enabled by you in Android Accessibility Settings, Sophia can read visible screen text you ask about and perform Back, Home, or Recents actions on your explicit voice or text command. Never collects passwords or bypasses security.</string>
+    <string name="notification_listener_label">Sophia AI Notification Helper</string>
+</resources>
