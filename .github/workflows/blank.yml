@@ -1,33 +1,69 @@
-
-name: Build Sophia AI APK
+name: Sophia AI Android CI
 
 on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
   build:
+    name: Build Sophia AI Debug APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '17'
 
-      - name: Grant Execute Permission
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
+      - name: Generate debug.keystore if missing
+        run: |
+          if [ ! -f debug.keystore ]; then
+            echo "debug.keystore not found. Generating new debug keystore with keytool..."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          else
+            echo "debug.keystore already exists."
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
-      - name: Upload Sophia APK
+      - name: Verify APK output
+        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Sophia AI Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sophia-AI-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: sophia-ai-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
